@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadrupole Scan</title>
+<style>
+  :root { color-scheme: light; --ink:#18324d; --muted:#6e8297; --line:#dbe5ee; --red:#cf4545; --blue:#347fc2; --bg:#f5f8fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; padding:28px; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1120px; margin:0 auto; }
+  header { margin:0 0 20px; }
+  h1 { margin:0 0 5px; font-size:clamp(22px,3vw,30px); letter-spacing:-.03em; }
+  .subtitle { margin:0; color:var(--muted); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 8px 28px #16324d0a; }
+  .diagram-card { padding:12px 14px 4px; overflow:hidden; }
+  svg { display:block; width:100%; height:auto; }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .control { padding:17px 19px 15px; }
+  .control-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:7px; }
+  label { font-weight:650; }
+  output { color:var(--ink); font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
+  #scanValue { color:#b27124; }
+  input[type=range] { width:100%; accent-color:#b8792c; cursor:pointer; margin:8px 0; }
+  .range-ends { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
+  .bottom { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .readouts { padding:17px 19px; display:grid; grid-template-columns:1fr 1fr; gap:12px; align-content:center; }
+  .metric-label { color:var(--muted); font-size:12px; }
+  .metric { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .red-text { color:var(--red); }
+  .blue-text { color:var(--blue); }
+  .spot-card { min-height:164px; padding:12px 18px; display:grid; grid-template-columns:1fr 200px; align-items:center; }
+  .spot-title { font-weight:650; }
+  .spot-note { color:var(--muted); font-size:12px; margin-top:3px; }
+  #spotSvg { width:190px; height:145px; }
+  .spot-sizes { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:12px; font-size:12px; font-variant-numeric:tabular-nums; }
+  .physics { color:var(--muted); font-size:12px; text-align:center; margin:14px 0 0; }
+  @media (max-width:720px) {
+    body { padding:16px 12px 24px; }
+    .controls,.bottom { grid-template-columns:1fr; }
+    .diagram-card { padding:8px 3px 2px; }
+    .spot-card { grid-template-columns:1fr 155px; }
+    #spotSvg { width:150px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Quadrupole Scan</h1>
+    <p class="subtitle">Scan the triplet’s last quadrupole and observe the horizontal and vertical beam envelopes at the screen.</p>
+  </header>
+
+  <section class="card diagram-card" aria-label="Beam envelopes in the horizontal and vertical planes">
+    <svg id="beamSvg" viewBox="0 0 1000 440" role="img" aria-label="Quadrupole triplet, superimposed horizontal and vertical envelopes, screen halfway along the beamline">
+      <defs>
+        <linearGradient id="redFill" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#cf4545" stop-opacity=".17"/><stop offset=".55" stop-color="#cf4545" stop-opacity=".10"/><stop offset="1" stop-color="#cf4545" stop-opacity=".15"/></linearGradient>
+        <linearGradient id="blueFill" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#347fc2" stop-opacity=".17"/><stop offset=".55" stop-color="#347fc2" stop-opacity=".10"/><stop offset="1" stop-color="#347fc2" stop-opacity=".15"/></linearGradient>
+      </defs>
+      <rect x="280" y="14" width="440" height="30" rx="15" fill="#eef5fb"/>
+      <text x="500" y="34" text-anchor="middle" fill="#45647f" font-size="13" font-weight="600">Q3 reference: both waists are at the screen for the reference ε</text>
+      <line x1="143" y1="230" x2="950" y2="230" stroke="#e4e9ee" stroke-width="1.2" stroke-dasharray="4 7"/>
+      <path id="xArea" fill="url(#redFill)"/><path id="xUpper" fill="none" stroke="#cf4545" stroke-width="2.8" stroke-linecap="round" stroke-opacity=".82"/>
+      <path id="xLower" fill="none" stroke="#cf4545" stroke-width="2.8" stroke-linecap="round" stroke-opacity=".82"/>
+      <path id="yArea" fill="url(#blueFill)"/><path id="yUpper" fill="none" stroke="#347fc2" stroke-width="2.8" stroke-linecap="round" stroke-opacity=".82"/>
+      <path id="yLower" fill="none" stroke="#347fc2" stroke-width="2.8" stroke-linecap="round" stroke-opacity=".82"/>
+      <g aria-label="Quadrupole triplet">
+        <rect x="24" y="196" width="29" height="68" rx="4" fill="#e2eaf1" stroke="#a8bac9"/><text x="38.5" y="235" text-anchor="middle" fill="#526b80" font-size="11" font-weight="700">Q1</text>
+        <rect x="62" y="196" width="29" height="68" rx="4" fill="#e2eaf1" stroke="#a8bac9"/><text x="76.5" y="235" text-anchor="middle" fill="#526b80" font-size="11" font-weight="700">Q2</text>
+        <rect x="100" y="196" width="29" height="68" rx="4" fill="#ffead0" stroke="#d08a37" stroke-width="2"/><text x="114.5" y="235" text-anchor="middle" fill="#9a641f" font-size="11" font-weight="700">Q3</text>
+      </g>
+      <text x="77" y="283" text-anchor="middle" fill="#8a9bab" font-size="10">triplet</text>
+      <text x="150" y="78" fill="#b53838" font-size="13" font-weight="700">HORIZONTAL · red</text>
+      <text x="150" y="98" fill="#286da9" font-size="13" font-weight="700">VERTICAL · blue</text>
+      <line x1="740" y1="25" x2="765" y2="25" stroke="#cf4545" stroke-width="3"/>
+      <text x="772" y="29" fill="#b53838" font-size="12">H</text>
+      <line x1="802" y1="25" x2="827" y2="25" stroke="#347fc2" stroke-width="3"/>
+      <text x="834" y="29" fill="#286da9" font-size="12">V</text>
+      <line id="screen" x1="546.5" y1="55" x2="546.5" y2="390" stroke="#d28b36" stroke-width="3"/>
+      <rect id="screenCap" x="540.5" y="55" width="12" height="12" rx="3" fill="#d28b36"/>
+      <text id="screenLabel" x="546.5" y="414" text-anchor="middle" fill="#9a641f" font-size="13" font-weight="600">Screen · L/2</text>
+      <text x="950" y="425" text-anchor="end" fill="#9aabba" font-size="12">beam direction →</text>
+    </svg>
+  </section>
+
+  <section class="controls" aria-label="Beam controls">
+    <div class="card control">
+      <div class="control-head"><label for="scan">Q3 setting offset · ΔK</label><output id="scanValue" for="scan">0.00 m⁻¹</output></div>
+      <input id="scan" type="range" min="-1.40" max="1.40" step="0.01" value="0">
+      <div class="range-ends"><span>vertical more focused</span><span>horizontal more focused</span></div>
+    </div>
+    <div class="card control">
+      <div class="control-head"><label for="emittance">RMS emittance ε</label><output id="emitValue" for="emittance">0.045 mm·mrad</output></div>
+      <input id="emittance" type="range" min="0.010" max="0.120" step="0.001" value="0.045">
+      <div class="range-ends"><span>low</span><span>high</span></div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="card readouts" aria-live="polite">
+      <div><div class="metric-label red-text">Horizontal rms size at screen σₓ</div><div class="metric red-text" id="sigmaXScreen">—</div></div>
+      <div><div class="metric-label blue-text">Vertical rms size at screen σᵧ</div><div class="metric blue-text" id="sigmaYScreen">—</div></div>
+      <div><div class="metric-label red-text">Horizontal waist position zₓ</div><div class="metric red-text" id="waistX">—</div></div>
+      <div><div class="metric-label blue-text">Vertical waist position zᵧ</div><div class="metric blue-text" id="waistY">—</div></div>
+    </div>
+    <div class="card spot-card">
+      <div>
+        <div class="spot-title">Measured screen spot</div>
+        <div class="spot-note">Diameters 2σₓ and 2σᵧ · ellipse enlarged ×2.4</div>
+        <div class="spot-sizes"><span class="red-text" id="spotXSize">2σₓ = —</span><span class="blue-text" id="spotYSize">2σᵧ = —</span></div>
+      </div>
+      <svg id="spotSvg" viewBox="0 0 200 160" role="img" aria-label="Elliptical spot with horizontal and vertical dimensions">
+        <ellipse id="spotEllipse" cx="100" cy="80" rx="8" ry="8" fill="#8fa6ba" fill-opacity=".17" stroke="#607b92" stroke-width="1.5"/>
+        <line id="spotXLine" x1="92" y1="80" x2="108" y2="80" stroke="#cf4545" stroke-width="3" stroke-linecap="round"/>
+        <line id="spotYLine" x1="100" y1="72" x2="100" y2="88" stroke="#347fc2" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </section>
+  <p class="physics">RMS drift model after Q3: σ²(s) = σ₀² + 2σ₀ a s + [a² + (ε/σ₀)²]s² · ΔK changes aₓ and aᵧ in opposite directions.</p>
+</main>
+<script>
+(() => {
+  const sigma0 = 0.50;       // mm rms, fixed at the Q3 exit
+  const length = 1.60;      // m from Q3 exit to the end of the display
+  const screenS = length / 2;
+  const epsReference = 0.045; // nominal rms geometric emittance in mm·mrad
+  const discriminant = sigma0**2 - 4*screenS**2*(epsReference/sigma0)**2;
+  // Steeper converging branch: at ΔK=0 and nominal emittance, both waists are on the screen.
+  const aReference = (-sigma0 - Math.sqrt(discriminant))/(2*screenS); // mm/m = mrad
+  const plot = {x0:143, x1:950, cy:230, pxPerMm:36};
+  const scan = document.getElementById('scan');
+  const emittance = document.getElementById('emittance');
+  const fmt = (n,d=3) => n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+  function sigmaAt(s,a,eps) {
+    // s in m; a in mm/m (= mrad); eps in mm·mrad.
+    const variance = sigma0**2 + 2*sigma0*a*s + (a**2 + (eps/sigma0)**2)*s**2;
+    return Math.sqrt(Math.max(0,variance));
+  }
+  function waistAt(a,eps) {
+    const A = a**2 + (eps/sigma0)**2;
+    return {z:-sigma0*a/A, sigma:eps/Math.sqrt(A)};
+  }
+  function drawPlane(prefix,a,eps,cy,fill) {
+    const upper=[],lower=[],n=140;
+    for(let i=0;i<=n;i++){
+      const s=length*i/n, x=plot.x0+(plot.x1-plot.x0)*i/n;
+      const r=sigmaAt(s,a,eps)*plot.pxPerMm;
+      upper.push([x,cy-r]); lower.push([x,cy+r]);
+    }
+    const path=pts=>pts.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
+    document.getElementById(prefix+'Upper').setAttribute('d',path(upper));
+    document.getElementById(prefix+'Lower').setAttribute('d',path(lower));
+    document.getElementById(prefix+'Area').setAttribute('d',`${path(upper)} ${lower.slice().reverse().map(p=>`L${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')} Z`);
+  }
+  function update(){
+    const dK=Number(scan.value), eps=Number(emittance.value);
+    const aX=aReference-sigma0*dK;
+    const aY=aReference+sigma0*dK;
+    document.getElementById('scanValue').textContent=`${fmt(dK,2)} m⁻¹`;
+    document.getElementById('emitValue').textContent=`${fmt(eps,3)} mm·mrad`;
+    drawPlane('x',aX,eps,plot.cy);
+    drawPlane('y',aY,eps,plot.cy);
+    const screenX=plot.x0+(plot.x1-plot.x0)/2;
+    document.getElementById('screen').setAttribute('x1',screenX);
+    document.getElementById('screen').setAttribute('x2',screenX);
+    document.getElementById('screenCap').setAttribute('x',screenX-6);
+    document.getElementById('screenLabel').setAttribute('x',screenX);
+
+    const sx=sigmaAt(screenS,aX,eps), sy=sigmaAt(screenS,aY,eps);
+    const wx=waistAt(aX,eps), wy=waistAt(aY,eps);
+    document.getElementById('sigmaXScreen').textContent=`${fmt(sx)} mm`;
+    document.getElementById('sigmaYScreen').textContent=`${fmt(sy)} mm`;
+    document.getElementById('waistX').textContent=`${fmt(wx.z,2)} m`;
+    document.getElementById('waistY').textContent=`${fmt(wy.z,2)} m`;
+    const spotScale=plot.pxPerMm*2.4;
+    const rx=Math.min(58,Math.max(1.5,sx*spotScale));
+    const ry=Math.min(58,Math.max(1.5,sy*spotScale));
+    const ellipse=document.getElementById('spotEllipse');
+    ellipse.setAttribute('rx',rx); ellipse.setAttribute('ry',ry);
+    document.getElementById('spotXLine').setAttribute('x1',100-rx);
+    document.getElementById('spotXLine').setAttribute('x2',100+rx);
+    document.getElementById('spotYLine').setAttribute('y1',80-ry);
+    document.getElementById('spotYLine').setAttribute('y2',80+ry);
+    document.getElementById('spotXSize').textContent=`2σₓ = ${fmt(2*sx)} mm`;
+    document.getElementById('spotYSize').textContent=`2σᵧ = ${fmt(2*sy)} mm`;
+  }
+  scan.addEventListener('input',update);
+  emittance.addEventListener('input',update);
+  update();
+})();
+</script>
+</body>
+</html>
